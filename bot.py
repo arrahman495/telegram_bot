@@ -31,9 +31,6 @@ IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-5.4")
 VIDEO_MODEL = os.getenv("VIDEO_MODEL", "gpt-5.4")
 CLEANER_MODEL = os.getenv("CLEANER_MODEL", "gpt-5-mini")
 
-print("RAILWAY TOKEN:", repr(TELEGRAM_BOT_TOKEN))
-print("RAILWAY OPENAI:", repr(OPENAI_API_KEY))
-
 if not TELEGRAM_BOT_TOKEN:
     raise ValueError("TELEGRAM_BOT_TOKEN .env file e paoa jai ni")
 
