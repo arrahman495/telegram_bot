@@ -4,7 +4,7 @@ import re
 import logging
 from dotenv import load_dotenv
 
-from openai import OpenAI
+from groq import Groq
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -24,20 +24,21 @@ env_path = Path(__file__).resolve().parent / ".env"
 load_dotenv(env_path)
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-STORY_MODEL = os.getenv("STORY_MODEL", "gpt-5.4")
-IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-5.4")
-VIDEO_MODEL = os.getenv("VIDEO_MODEL", "gpt-5.4")
-CLEANER_MODEL = os.getenv("CLEANER_MODEL", "gpt-5-mini")
+STORY_MODEL = os.getenv("STORY_MODEL", "llama-3.3-70b-versatile")
+IMAGE_MODEL = os.getenv("IMAGE_MODEL", "llama-3.3-70b-versatile")
+VIDEO_MODEL = os.getenv("VIDEO_MODEL", "llama-3.3-70b-versatile")
+CLEANER_MODEL = os.getenv("CLEANER_MODEL", "llama-3.1-8b-instant")
 
 if not TELEGRAM_BOT_TOKEN:
     raise ValueError("TELEGRAM_BOT_TOKEN .env file e paoa jai ni")
 
-if not OPENAI_API_KEY:
-    raise ValueError("OPENAI_API_KEY .env file e paoa jai ni")
+if not GROQ_API_KEY:
+    raise ValueError("GROQ_API_KEY .env file e paoa jai ni")
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+client = Groq(api_key=GROQ_API_KEY)
+
 # =========================
 # LOGGING
 # =========================
@@ -759,38 +760,16 @@ async def send_long_text(message, title: str, content: str, reply_markup=None):
             await message.reply_text(chunk)
 
 
-def extract_text_from_response(response) -> str:
-    try:
-        if hasattr(response, "output_text") and response.output_text:
-            return response.output_text.strip()
-    except Exception:
-        pass
-
-    try:
-        texts = []
-        for item in response.output:
-            if getattr(item, "type", None) == "message":
-                for content in getattr(item, "content", []):
-                    if getattr(content, "type", None) == "output_text":
-                        texts.append(content.text)
-        final_text = "\n".join(texts).strip()
-        if final_text:
-            return final_text
-    except Exception:
-        pass
-
-    return "No output returned."
-
-
 def ask_ai(model: str, system_prompt: str, user_prompt: str) -> str:
-    response = client.responses.create(
+    completion = client.chat.completions.create(
         model=model,
-        input=[
+        messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
+        temperature=0.7,
     )
-    return extract_text_from_response(response)
+    return completion.choices[0].message.content.strip()
 
 
 def is_story_list_request(text: str) -> bool:
